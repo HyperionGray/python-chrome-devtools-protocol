@@ -9,9 +9,13 @@ automation framework.
 
 .. note::
 
-   This module requires the ``websockets`` dependency.  Install it with::
+   The I/O modules are available in the development version. PyPI 0.4.0
+   contains the protocol bindings and lacks the ``io`` extra. To try these
+   examples now, install from a checkout of this repository::
 
-       pip install chrome-devtools-protocol[io]
+       python -m pip install 'inflection>=0.5,<0.6'
+       python generator/generate.py
+       python -m pip install '.[io]'
 
 .. contents::
    :local:
@@ -20,6 +24,10 @@ automation framework.
 
 Quick Start
 -----------
+
+Use the WebSocket URL for a disposable tab. Local Chrome's
+``/json/list`` discovery endpoint returns a ``webSocketDebuggerUrl`` for
+each page target.
 
 .. code-block:: python
 
@@ -54,6 +62,44 @@ Quick Start
                f.write(png_bytes)
 
    asyncio.run(main())
+
+
+Check a browser-level connection
+--------------------------------
+
+A hosted browser service can provide a complete browser-level ``wss://`` URL.
+Use browser-scoped commands such as ``Browser.getVersion`` on that connection.
+The tab helpers above need a page-target connection or a client that routes
+commands through an attached target session.
+
+Set ``CDP_BROWSER_URL`` through your environment or secret store. For local
+Chrome, use the browser-level ``webSocketDebuggerUrl`` from ``/json/version``.
+If you are testing a `hosted virtual browser
+<https://cloudbrowser.tv/virtual-browser>`_, use the full WebSocket URL issued
+by the browser host. Keep the endpoint, including any authentication data,
+out of source control and logs. Leave WebSocket wire debugging disabled when
+using credential-bearing URLs.
+
+.. code-block:: python
+
+   import asyncio
+   import os
+
+   from cdp import browser
+   from cdp.connection import CDPConnection, CDPError
+
+   async def main():
+       try:
+           async with CDPConnection(os.environ["CDP_BROWSER_URL"], timeout=10) as conn:
+               _, product, _, _, _ = await conn.execute(browser.get_version())
+       except (CDPError, KeyError, asyncio.TimeoutError):
+           raise SystemExit("Could not check the browser endpoint.") from None
+       print(product)
+
+   asyncio.run(main())
+
+Exiting the connection context disconnects this client and leaves the
+running browser and its tabs open.
 
 
 Navigation

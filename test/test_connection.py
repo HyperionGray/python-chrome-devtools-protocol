@@ -70,6 +70,26 @@ async def test_connection_lifecycle():
 
 
 @pytest.mark.asyncio
+async def test_connect_does_not_report_endpoint_credentials(caplog):
+    endpoint = "wss://example.test/grant/test-secret?token=test-secret"
+    caplog.set_level("INFO", logger="cdp.connection")
+
+    with patch("cdp.connection.websockets.connect", new_callable=AsyncMock) as connect:
+        connect.return_value = MockWebSocket()
+        async with CDPConnection(endpoint):
+            connect.assert_awaited_once_with(endpoint)
+
+        connect.side_effect = OSError(f"could not open {endpoint}")
+        with pytest.raises(CDPConnectionError, match=r"CDP endpoint \(OSError\)") as caught:
+            await CDPConnection(endpoint).connect()
+
+    assert "Connected to CDP endpoint" in caplog.text
+    assert "test-secret" not in caplog.text
+    assert "test-secret" not in str(caught.value)
+    assert caught.value.__suppress_context__
+
+
+@pytest.mark.asyncio
 async def test_context_manager():
     """Test async context manager."""
     mock_ws = MockWebSocket()

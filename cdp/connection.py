@@ -110,9 +110,11 @@ class CDPConnection:
         try:
             self._ws = await websockets.connect(self.url)  # type: ignore
             self._recv_task = asyncio.create_task(self._receive_loop())
-            logger.info(f"Connected to {self.url}")
-        except Exception as e:
-            raise CDPConnectionError(f"Failed to connect to {self.url}: {e}")
+            logger.info("Connected to CDP endpoint")
+        except Exception as error:
+            raise CDPConnectionError(
+                f"Failed to connect to CDP endpoint ({type(error).__name__})"
+            ) from None
     
     async def close(self) -> None:
         """Close the WebSocket connection."""
