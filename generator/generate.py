@@ -1062,9 +1062,10 @@ def main():
     output_path = here.parent / 'cdp'
     output_path.mkdir(exist_ok=True)
 
-    # Remove generated code
+    # Remove generated code while keeping handwritten modules.
+    handwritten = {'py.typed', 'util.py', 'connection.py', 'browser_control.py', '__init__.py'}
     for subpath in output_path.iterdir():
-        if subpath.is_file() and subpath.name not in ('py.typed', 'util.py', 'connection.py', '__init__.py') and not subpath.name.startswith('.'):
+        if subpath.is_file() and subpath.name not in handwritten and not subpath.name.startswith('.'):
             subpath.unlink()
 
     # Parse domains
